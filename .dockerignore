@@ -1,0 +1,10 @@
+.git
+.github
+**/bin
+**/obj
+.vs
+.vscode
+*.zip
+*.pdf
+.env
+.env.*
