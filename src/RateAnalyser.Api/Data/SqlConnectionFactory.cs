@@ -21,7 +21,15 @@ public class SqlConnectionFactory : IDbConnectionFactory
     public async Task<DbConnection> OpenAsync()
     {
         var conn = new SqlConnection(_connectionString);
-        await conn.OpenAsync();
-        return conn;
+        try
+        {
+            await conn.OpenAsync();
+            return conn;
+        }
+        catch
+        {
+            await conn.DisposeAsync();
+            throw;
+        }
     }
 }

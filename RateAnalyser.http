@@ -1,5 +1,5 @@
 ### RateAnalyser API - sample calls (VS Code "REST Client" or Visual Studio .http files)
-@host = https://localhost:5001
+@host = http://localhost:8000
 @token = paste-the-token-from-login-here
 
 ### 0. Public settings (no token)

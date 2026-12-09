@@ -8,3 +8,4 @@
 *.pdf
 .env
 .env.*
+**/appsettings.Production.json

@@ -4,3 +4,8 @@ publish/
 .vs/
 *.user
 appsettings.Production.json
+
+.env
+.env.*
+*.pem
+*.pfx

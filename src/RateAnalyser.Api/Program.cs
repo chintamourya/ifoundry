@@ -8,14 +8,9 @@ using RateAnalyser.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // ---- configuration ----
-builder.Services.Configure<AppOptions>(
-    builder.Configuration.GetSection("App"));
-
-builder.Services.Configure<AuthOptions>(
-    builder.Configuration.GetSection("Auth"));
-
-builder.Services.Configure<RatingOptions>(
-    builder.Configuration.GetSection("Rating"));
+builder.Services.Configure<AppOptions>(builder.Configuration.GetSection("App"));
+builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth"));
+builder.Services.Configure<RatingOptions>(builder.Configuration.GetSection("Rating"));
 
 // ---- services ----
 builder.Services.AddOpenApi();
@@ -31,126 +26,71 @@ builder.Services.AddSingleton<ExportService>();
 builder.Services.AddSingleton<XmlRequestBuilder>();
 builder.Services.AddSingleton<ResponseParser>();
 
-// ---- authentication provider ----
+// Sign-in provider: swap here when real LDAP / OIDC sign-in is added.
 var authProvider = builder.Configuration["Auth:Provider"] ?? "Dummy";
-
 switch (authProvider.ToLowerInvariant())
 {
     case "dummy":
         builder.Services.AddSingleton<IAuthProvider, DummyAuthProvider>();
         break;
-
     default:
         throw new InvalidOperationException(
             $"Auth:Provider '{authProvider}' is not implemented. Implement IAuthProvider and register it here.");
 }
 
-// ---- rating client ----
+// Rating client: Mock (built-in) or Http (Apigee / iFoundry).
 var ratingMode = builder.Configuration["Rating:Mode"] ?? "Mock";
-
 if (ratingMode.Equals("Http", StringComparison.OrdinalIgnoreCase))
     builder.Services.AddSingleton<IRatingClient, HttpRatingClient>();
 else
     builder.Services.AddSingleton<IRatingClient, MockRatingClient>();
 
-// ---- authentication and authorization ----
+// Bearer-token sessions stored in SQL.
 builder.Services.AddAuthentication(SessionAuthHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>(
-        SessionAuthHandler.SchemeName, _ => { });
-
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>(SessionAuthHandler.SchemeName, _ => { });
 builder.Services.AddAuthorization();
 
-// ---- CORS ----
-var origins = builder.Configuration
-    .GetSection("App:AllowedOrigins")
-    .Get<string[]>() ?? Array.Empty<string>();
-
+// CORS only when the UI is served from another origin.
+var origins = builder.Configuration.GetSection("App:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 if (origins.Length > 0)
-{
-    builder.Services.AddCors(o =>
-        o.AddDefaultPolicy(p =>
-            p.WithOrigins(origins)
-                .AllowAnyHeader()
-                .AllowAnyMethod()));
-}
+    builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
 
 // ---- pipeline ----
 app.UseExceptionHandler();
 app.UseMiddleware<ApiExceptionMiddleware>();
-
-if (origins.Length > 0)
-    app.UseCors();
-
+if (origins.Length > 0) app.UseCors();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// ---- OpenAPI ----
-if (app.Environment.IsDevelopment() ||
-    app.Configuration.GetValue<bool>("App:ExposeOpenApi"))
-{
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("App:ExposeOpenApi"))
     app.MapOpenApi();
-}
 
-// ---- root endpoint ----
-app.MapGet("/", () => Results.Ok(new
-{
-    application = "iFoundry RateAnalyser API",
-    status = "Running",
-    health = "/health",
-    liveness = "/live"
-})).AllowAnonymous();
+app.MapGet("/api-info", () => Results.Ok(new { application = "iFoundry RateAnalyser API", status = "Running", health = "/health", liveness = "/live" })).AllowAnonymous();
+app.MapGet("/live", () => Results.Ok(new { status = "Running" })).AllowAnonymous();
 
-// ---- application liveness ----
-app.MapGet("/live", () => Results.Ok(new
-{
-    status = "Running"
-})).AllowAnonymous();
-
-// ---- database health check ----
 app.MapGet("/health", async (Repository repo) =>
 {
     try
     {
-        app.Logger.LogInformation("Starting database health check");
-
         await repo.PingAsync();
-
-        app.Logger.LogInformation("Database health check successful");
-
-        return Results.Ok(new
-        {
-            status = "Healthy"
-        });
+        return Results.Ok(new { status = "Healthy" });
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex,
-            "Database health check failed. Exception type: {ExceptionType}",
-            ex.GetType().FullName);
-
-        return Results.Json(new
-        {
-            status = "Unhealthy"
-        }, statusCode: 503);
+        app.Logger.LogError(ex, "Database health check failed");
+        return Results.Json(new { status = "Unhealthy" }, statusCode: 503);
     }
 }).AllowAnonymous();
 
-// ---- API endpoints ----
 app.MapApi();
 
-// ---- startup warnings ----
 if (authProvider.Equals("dummy", StringComparison.OrdinalIgnoreCase))
-{
-    app.Logger.LogWarning(
-        "Auth:Provider is 'Dummy': ANY username and password is accepted. Do not expose this API beyond a trusted network.");
-}
-
+    app.Logger.LogWarning("Auth:Provider is 'Dummy': ANY username and password is accepted. Do not expose this API beyond a trusted network.");
 if (ratingMode.Equals("Mock", StringComparison.OrdinalIgnoreCase))
-{
-    app.Logger.LogWarning(
-        "Rating:Mode is 'Mock': premiums are fake test values, not iFoundry rates.");
-}
+    app.Logger.LogWarning("Rating:Mode is 'Mock': premiums are fake test values, not iFoundry rates.");
 
 app.Run();
