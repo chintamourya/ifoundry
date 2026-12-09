@@ -7,7 +7,7 @@
     <AssemblyName>RateAnalyser.Api</AssemblyName>
     <RootNamespace>RateAnalyser.Api</RootNamespace>
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>
