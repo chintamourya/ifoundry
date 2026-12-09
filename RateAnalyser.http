@@ -1,0 +1,113 @@
+### RateAnalyser API - sample calls (VS Code "REST Client" or Visual Studio .http files)
+@host = https://localhost:5001
+@token = paste-the-token-from-login-here
+
+### 0. Public settings (no token)
+GET {{host}}/api/v1/config
+
+### 1. Sign in (dummy provider accepts any non-empty credentials)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "username": "naveen", "password": "anything" }
+
+### 2. Products screen
+GET {{host}}/api/v1/products
+Authorization: Bearer {{token}}
+
+### 3. Plan screen
+GET {{host}}/api/v1/products/Motor/plans/TPL
+Authorization: Bearer {{token}}
+
+### 4. Master data screen: both tables + "Validated" state
+GET {{host}}/api/v1/products/Motor/plans/TPL/master-data
+Authorization: Bearer {{token}}
+
+### 4a. Add row
+POST {{host}}/api/v1/products/Motor/master-tables/CarDetails/rows
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "values": { "BodyName": "Coupe", "BodyCode": "COU", "MakeName": "Ford", "MakeCode": "FOR", "ModelName": "Mustang", "ModelCode": "MUS" } }
+
+### 4b. Edit row (use an id from 4)
+PUT {{host}}/api/v1/products/Motor/master-tables/CarDetails/rows/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "values": { "BodyName": "Sedan", "BodyCode": "SED", "MakeName": "Toyota", "MakeCode": "TOY", "ModelName": "Camry", "ModelCode": "CAM" } }
+
+### 4c. Delete row
+DELETE {{host}}/api/v1/products/Motor/master-tables/CarDetails/rows/4
+Authorization: Bearer {{token}}
+
+### 4d. Import (.csv or .xlsx). mode = append | replace
+POST {{host}}/api/v1/products/Motor/master-tables/CarDetails/import?mode=append
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----ra
+
+------ra
+Content-Disposition: form-data; name="file"; filename="cars.csv"
+Content-Type: text/csv
+
+Body Name,Body Code,Make Name,Make Code,Model Name,Model Code
+Pickup,PIC,Toyota,TOY,Hilux,HIL
+------ra--
+
+### 4e. Validate master data (the "Validate master data" button)
+POST {{host}}/api/v1/products/Motor/plans/TPL/master-data/validate
+Authorization: Bearer {{token}}
+
+### 5. Factor selection screen
+GET {{host}}/api/v1/products/Motor/plans/TPL/factors
+Authorization: Bearer {{token}}
+
+### 5a. Dropdown values (already-chosen values narrow the list; search is optional)
+GET {{host}}/api/v1/products/Motor/plans/TPL/factors/ModelName/options?MakeName=Toyota&search=c
+Authorization: Bearer {{token}}
+
+### 5b. Request preview (XML panel)
+POST {{host}}/api/v1/products/Motor/plans/TPL/request-preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "factors": { "BodyName": "Sedan", "MakeName": "Toyota" } }
+
+### 6. Analyse
+POST {{host}}/api/v1/analyses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "product": "Motor",
+  "plan": "TPL",
+  "factors": {
+    "BodyName": "Sedan", "MakeName": "Toyota", "ModelName": "Camry",
+    "PostalCity": "Riyadh", "PostalCode": "11564", "PostalRegion": "Central"
+  }
+}
+
+@analysisId = paste-the-id-from-the-analyse-response
+
+### 7. Result screen (add ?includeXml=true to see request and response XML)
+GET {{host}}/api/v1/analyses/{{analysisId}}
+Authorization: Bearer {{token}}
+
+### 7a. Export
+GET {{host}}/api/v1/analyses/{{analysisId}}/export/excel
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/v1/analyses/{{analysisId}}/export/pdf
+Authorization: Bearer {{token}}
+
+### 8. History
+GET {{host}}/api/v1/analyses?product=Motor&top=20
+Authorization: Bearer {{token}}
+
+### 9. Sign out
+POST {{host}}/api/v1/auth/logout
+Authorization: Bearer {{token}}
+
+### Health (no token)
+GET {{host}}/health
