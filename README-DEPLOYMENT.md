@@ -1,3 +1,59 @@
+Act as a senior full-stack developer. Build a web application for managing
+insurance rate tables used by a rating engine.
+
+HIERARCHY
+Product > Plan > Master Table (one per factor) > Sub-Table > Columns and Rows
+
+1. PLANS
+- Add, edit and delete plans under each product.
+
+2. MASTER TABLES AND SUB-TABLES
+- Each factor has a master table, and its tables sit under it as sub-tables.
+- Add, edit and delete sub-tables.
+- Version each table, with an effective-to date. Keep older versions saved.
+
+3. COLUMNS AND ROWS
+- Add, edit and remove columns and rows in any sub-table.
+- Each column has a datatype: String, Number or Decimal.
+- Input fields and validation must depend on the datatype.
+- The last column is the result column. The system picks its value based on
+  the preceding factor columns.
+- Allow bulk add, subtract, multiply or divide on the result column.
+
+4. LOOKUP TYPE (chosen when creating a sub-table)
+- Single lookup: values only appear in the drop-down, with no corresponding
+  values.
+- Multi lookup: each value has corresponding values. When the user selects it
+  on the drop-down page, those values are added to the request body.
+
+5. FIELD TYPE
+- When creating a sub-table, choose whether the field is User Input or
+  Drop-down.
+- Allow changing it later, especially from User Input to Drop-down, without
+  losing existing data.
+
+6. DROP-DOWN PAGE
+- Show fields in parent-child order. A child field's options depend on the
+  value selected in its parent.
+- When a parent changes, reset its child fields.
+- Display the generated request body based on the selections.
+
+7. CALCULATIONS
+- A separate section where each calculation has multiple formula lines using
+  rate table values, each with its own result name.
+- Result names can be selected from a drop-down and added or multiplied to
+  get the final premium.
+
+8. COMMON RULES (all pages)
+- Show a confirmation warning before every delete. If the item has child
+  records, say what else will be affected.
+- Every page has a Submit button. Changes are saved only on Submit.
+- Warn the user before leaving a page with unsaved changes.
+
+Before coding, share the data model, screen list and a sample request body,
+suggest a tech stack, and ask me about anything unclear.
+
+
 # Complete RateAnalyser application
 
 This is the entire project, not a patch. Original API and SQL files are retained, with the six-screen browser UI, globalization fix, Docker/GHCR workflow and diagnostic endpoints integrated. The browser UI is served at `/`; former JSON metadata is at `/api-info`. No additional frontend hosting is needed.
